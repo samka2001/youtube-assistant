@@ -1,102 +1,60 @@
-import requests
-import os
-import csv
+from CSVExplorer import CSVExplorer
+from YouTubeChannel import YouTubeChannel
 
-API_KEY = 'AIzaSyALRmzkm0eJCl24eETdoqIp60E4JalJDoo'
+def start():
+    channel_id = input('Введите айди канала: ') # UCrUcPzX1WOmwy69hDfYXKgA
 
-class CSVExplorer:
-    def __init__(self):
-        pass
+    if not channel_id:
+        print("ID не может быть пустым! Выход.")
+        return
+    channel = YouTubeChannel(channel_id)
+    csv_explorer = CSVExplorer()
+    file_path = 'youtubestats.csv'
+    while True:
+        print("\n--- МЕНЮ ---")
+        print("1. Получить статистику канала")
+        print("2. Показать последние видео")
+        print("3. Получить и СОХРАНИТЬ видео в CSV")
+        print("4. Выйти")
 
-    def save_videos_to_csv(self, file_path: str, data: list):
-         with open(file_path, 'w', encoding='utf-8', newline='') as f:
-             field_names = ['title', 'url']
-             writer = csv.DictWriter(f, field_names)
-             writer.writeheader()
-             writer.writerows(data)
-         print(f"\nДанные успешно сохранены в файл: {file_path}")
+        choise_str = input('Выбери что-то: ')
 
+        info = channel.get_channel_stats()
+        videos = channel.get_latest_videos()
 
-
-class YouTubeChannel:
-    def __init__(self, channel_id: str):
-        self.channel_id = channel_id
-
-    def get_channel_stats(self) -> list:
-        url = "https://www.googleapis.com/youtube/v3/channels"
-        params = {
-            'key': API_KEY,
-            'id': self.channel_id,
-            'part': 'statistics,snippet',
-        }
-
-        response = requests.get(url, params)
-        if response.status_code == 200:
-            data = response.json()
-            try:
-                channel_data = data['items'][0]
-                info = {
-                    'title': channel_data['snippet']['title'],
-                    'subscribers': channel_data['statistics']['subscriberCount'],
-                    'views': channel_data['statistics']['viewCount'],
-                    'videos': channel_data['statistics']['videoCount']
-                }
-                return info
-            except (KeyError, IndexError):
-                print("Не удалось найти статистику в ответе API. ")
-                return None
+        try:
+            choice = int(choise_str)
+        except ValueError:
+            print('Ошибка ввода! ')
+            continue
+        if choice == 1:
+            print_info_channel(info)
+        elif choice == 2:
+            print_videos(videos)
+        elif choice == 3:
+            print('Получаю свежие данные о видео для сохранения...')
+            videos = channel.get_latest_videos()
+            csv_explorer.save_videos_to_csv(file_path, videos)
+        elif choice == 4:
+            print('Выход')
+            break
         else:
-            print(f'Ошибка: {response.status_code}')
+            print('Неверный выбор! ')
 
+def print_info_channel(info):
+    if info is not None:
+        print(f"Название канала: {info['title']}")
+        print(f"Количество просмотров: {info['views']}")
+        print(f"Подписчиков: {info['subscribers']}")
+        print(f"Количество видео: {info['videos']}")
+    else:
+        print('Не удалось получить статистику! ')
 
-
-    def get_latest_videos(self) -> list:
-        url = "https://www.googleapis.com/youtube/v3/search"
-        params = {
-            'key': API_KEY,
-            'channelId': self.channel_id,
-            'part': 'snippet',
-            'order': 'date',
-            'maxResults': 5
-        }
-
-        response = requests.get(url, params)
-        if response.status_code == 200:
-            data = response.json()
-            videos = []
-            for video in data['items']:
-                video_info = {
-                    'title': video['snippet']['title'],
-                    'url': 'https://www.youtube.com/watch?v=' + video['id']['videoId']
-                }
-                videos.append(video_info)
-            return videos
-        else:
-            print(f"Ошибка: {response.status_code}")
-            return []
-
+def print_videos(videos: list):
+    print('--- СПИСОК ВИДЕО ----')
+    for video in videos:
+        result = f'\nНазвание: {video['title']}\nСсылка: {video['url']}'
+        print(result.strip())
 
 if __name__ == '__main__':
-    VDUD_Channel_Id = input('Введите айди канала: ') # UCrUcPzX1WOmwy69hDfYXKgA
-    if VDUD_Channel_Id:
-        vdud_channel = YouTubeChannel(channel_id=VDUD_Channel_Id)
-        csv_explorer = CSVExplorer()
-
-        file_path = 'youtubestats.csv'
-
-        info = vdud_channel.get_channel_stats()
-        if info is not None:
-            print(f"Название канала: {info['title']}")
-            print(f"Количество просмотров: {info['views']}")
-            print(f"Подписчиков: {info['subscribers']}")
-            print(f"Количество видео: {info['videos']}")
-        else:
-            print('Не удалось получить статистику! ')
-
-        videos = vdud_channel.get_latest_videos()
-        csv_explorer.save_videos_to_csv(file_path, videos)
-        print('--- СПИСОК ВИДЕО ----')
-
-        for video in videos:
-            result = f'\nНазвание: {video['title']}\nСсылка: {video['url']}'
-            print(result.strip())
+   start()
